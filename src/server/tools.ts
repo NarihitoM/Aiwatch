@@ -5,7 +5,7 @@ import { getBinaries } from '../video/ffmpeg.js'
 import { resolveSource } from '../video/resolve-source.js'
 import { probeVideo } from '../video/probe.js'
 import { extractFrameAt, extractFrames } from '../video/extract-frames.js'
-import { saveVideo, concatVideos, extractAudio, burnSubtitles, imageToVideo, addTextOverlay, overlayImage } from '../video/save-video.js'
+import { saveVideo, concatVideos, extractAudio, burnSubtitles, imageToVideo, addTextOverlay, overlayImage, fadeVideo, changeSpeed, adjustVideo, xfadeTransition, addAudio } from '../video/save-video.js'
 import type { Binaries, SaveOptions } from '../types.js'
 
 const sourceField = z.string().describe('Local video file path or http(s) URL to a video')
@@ -479,6 +479,60 @@ export function registerTools(server: McpServer): void {
         return success([`Saved: ${saved.path}`, `Size: ${saved.sizeBytes} bytes`, `Duration: ${saved.duration.toFixed(2)}s`].join('\n'))
       } catch (error) { return failure(error) }
     }
+  )
+
+  server.registerTool(
+    'fade_video',
+    {
+      title: 'Fade video',
+      description: 'Apply fade in/out to video and audio.',
+      inputSchema: {
+        source: sourceField,
+        fadeIn: z.number().min(0).optional().describe('Fade in duration in seconds'),
+        fadeOut: z.number().min(0).optional().describe('Fade out duration in seconds'),
+        outputPath: z.string().optional().describe('Destination .mp4 path'),
+        overwrite: z.boolean().default(false).describe('Replace output if exists')
+      }
+    },
+    async ({ source, fadeIn, fadeOut, outputPath, overwrite }) => {
+      try { const binaries = getBinaries(); const saved = await fadeVideo(source, { outputPath, overwrite, fadeIn, fadeOut }, binaries); return success(`Saved: ${saved.path}\nDuration: ${saved.duration.toFixed(2)}s`) } catch (e) { return failure(e) }
+    }
+  )
+  server.registerTool(
+    'change_speed',
+    {
+      title: 'Change speed',
+      description: 'Change video and audio playback speed.',
+      inputSchema: { source: sourceField, speed: z.number().min(0.25).max(4).describe('Speed multiplier (0.25-4)'), outputPath: z.string().optional().describe('Destination .mp4 path'), overwrite: z.boolean().default(false).describe('Replace output if exists') }
+    },
+    async ({ source, speed, outputPath, overwrite }) => { try { const binaries = getBinaries(); const saved = await changeSpeed(source, { outputPath, overwrite, speed }, binaries); return success(`Saved: ${saved.path}\nDuration: ${saved.duration.toFixed(2)}s`) } catch (e) { return failure(e) } }
+  )
+  server.registerTool(
+    'adjust_video',
+    {
+      title: 'Adjust video',
+      description: 'Adjust brightness, contrast, saturation, gamma.',
+      inputSchema: { source: sourceField, brightness: z.number().optional().describe('Brightness (-1 to 1)'), contrast: z.number().optional().describe('Contrast (0-2)'), saturation: z.number().optional().describe('Saturation (0-3)'), gamma: z.number().optional().describe('Gamma (0.1-10)'), outputPath: z.string().optional().describe('Destination .mp4 path'), overwrite: z.boolean().default(false).describe('Replace output if exists') }
+    },
+    async ({ source, brightness, contrast, saturation, gamma, outputPath, overwrite }) => { try { const binaries = getBinaries(); const saved = await adjustVideo(source, { outputPath, overwrite, brightness, contrast, saturation, gamma }, binaries); return success(`Saved: ${saved.path}\nDuration: ${saved.duration.toFixed(2)}s`) } catch (e) { return failure(e) } }
+  )
+  server.registerTool(
+    'xfade_transition',
+    {
+      title: 'Crossfade transition',
+      description: 'Join two videos with an xfade transition.',
+      inputSchema: { sourceA: z.string().describe('First video path'), sourceB: z.string().describe('Second video path'), transition: z.string().default('fade').describe('Transition name (fade, wipeleft, slideup, etc.)'), duration: z.number().positive().default(1).describe('Transition duration seconds'), outputPath: z.string().optional().describe('Destination .mp4 path'), overwrite: z.boolean().default(false).describe('Replace output if exists') }
+    },
+    async ({ sourceA, sourceB, transition, duration, outputPath, overwrite }) => { try { const binaries = getBinaries(); const saved = await xfadeTransition(sourceA, sourceB, { outputPath, overwrite, transition, duration }, binaries); return success(`Saved: ${saved.path}\nDuration: ${saved.duration.toFixed(2)}s`) } catch (e) { return failure(e) } }
+  )
+  server.registerTool(
+    'add_audio',
+    {
+      title: 'Add audio',
+      description: 'Add or replace audio track on a video.',
+      inputSchema: { source: sourceField, audioPath: z.string().describe('Audio file path'), replace: z.boolean().default(false).describe('Replace existing audio instead of mixing'), outputPath: z.string().optional().describe('Destination .mp4 path'), overwrite: z.boolean().default(false).describe('Replace output if exists') }
+    },
+    async ({ source, audioPath, replace, outputPath, overwrite }) => { try { const binaries = getBinaries(); const saved = await addAudio(source, audioPath, { outputPath, overwrite, replace }, binaries); return success(`Saved: ${saved.path}\nDuration: ${saved.duration.toFixed(2)}s`) } catch (e) { return failure(e) } }
   )
 
 }

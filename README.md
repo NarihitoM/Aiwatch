@@ -58,6 +58,11 @@ npx aiwatch-mcp-by-narihito doctor
 | `image_to_video` | Creates an mp4 from a still image (optional audio). |
 | `add_text_overlay` | Draws text overlay on a video and saves as mp4. |
 | `overlay_image` | Overlays an image onto a video and saves as mp4. |
+| `fade_video` | Applies fade in/out to video and audio. |
+| `change_speed` | Changes video/audio playback speed. |
+| `adjust_video` | Adjusts brightness, contrast, saturation, gamma. |
+| `xfade_transition` | Joins two videos with an xfade transition. |
+| `add_audio` | Adds or replaces audio track on a video. |
 
 `source` accepts a local path or an `http(s)` URL. Downloads are capped at 200 MB by default and run with a 60 second timeout.
 
