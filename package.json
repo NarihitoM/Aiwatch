@@ -1,5 +1,5 @@
 {
-  "name": "aiwatch",
+  "name": "aiwatch-mcp-by-narihito",
   "version": "0.1.0",
   "description": "An MCP server that lets any agent watch videos with ffmpeg and its own vision model",
   "type": "module",

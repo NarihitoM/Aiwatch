@@ -2,12 +2,12 @@
 
 # aiwatch
 
-aiwatch is an AI video-watching tool you can plug into any agent's toolset. It uses ffmpeg to read local files and video URLs, extracts frames, and hands them to your agent's own vision model — so no API key or vision setup is needed inside aiwatch. One `npm install aiwatch` brings the bundled ffmpeg binaries, detects your MCP client, and registers the tools automatically.
+aiwatch is an AI video-watching tool you can plug into any agent's toolset. It uses ffmpeg to read local files and video URLs, extracts frames, and hands them to your agent's own vision model — so no API key or vision setup is needed inside aiwatch. One `npm install aiwatch-mcp-by-narihito` brings the bundled ffmpeg binaries, detects your MCP client, and registers the tools automatically.
 
 ## Install
 
 ```bash
-npm install aiwatch
+npm install aiwatch-mcp-by-narihito
 ```
 
 The postinstall step detects Claude Desktop, Claude Code, Cursor, Windsurf/Devin and VS Code, then writes an `aiwatch` entry to their MCP config. Existing configs are backed up to `.bak`. Set `AIWATCH_SKIP_SETUP=1` (or run in CI) to opt out.
@@ -15,8 +15,8 @@ The postinstall step detects Claude Desktop, Claude Code, Cursor, Windsurf/Devin
 To register manually or re-run setup:
 
 ```bash
-npx aiwatch setup --dry-run
-npx aiwatch setup --force
+npx aiwatch-mcp-by-narihito setup --dry-run
+npx aiwatch-mcp-by-narihito setup --force
 ```
 
 Manual MCP config entry:
@@ -26,7 +26,7 @@ Manual MCP config entry:
   "mcpServers": {
     "aiwatch": {
       "command": "npx",
-      "args": ["-y", "aiwatch", "serve"]
+      "args": ["-y", "aiwatch-mcp-by-narihito", "serve"]
     }
   }
 }
@@ -37,7 +37,7 @@ VS Code uses `servers` instead of `mcpServers`.
 Check the installation:
 
 ```bash
-npx aiwatch doctor
+npx aiwatch-mcp-by-narihito doctor
 ```
 
 ## MCP tools
@@ -71,7 +71,7 @@ aiwatch help
 ## Programmatic API
 
 ```ts
-import { probeVideo, extractFrames, getBinaries, saveVideo } from 'aiwatch'
+import { probeVideo, extractFrames, getBinaries, saveVideo } from 'aiwatch-mcp-by-narihito'
 
 const binaries = getBinaries()
 const info = await probeVideo('./demo.mp4', binaries)
@@ -80,7 +80,7 @@ const frames = await extractFrames('./demo.mp4', info, { frames: 8 }, binaries)
 
 ## ffmpeg binaries
 
-aiwatch publishes six packages: `aiwatch` plus `aiwatch-ffmpeg-<platform>` for `win32-x64`, `darwin-x64`, `darwin-arm64`, `linux-x64` and `linux-arm64`. npm installs only the package matching your OS and CPU. The binaries ship inside those packages — no install script and no GitHub download at install time. aiwatch falls back to `ffmpeg` and `ffprobe` on `PATH` if the platform package is unavailable.
+aiwatch publishes six packages: `aiwatch-mcp-by-narihito` plus `aiwatch-ffmpeg-<platform>` for `win32-x64`, `darwin-x64`, `darwin-arm64`, `linux-x64` and `linux-arm64`. npm installs only the package matching your OS and CPU. The binaries ship inside those packages — no install script and no GitHub download at install time. aiwatch falls back to `ffmpeg` and `ffprobe` on `PATH` if the platform package is unavailable.
 
 Windows and Linux packages contain FFmpeg 9.1 GPL builds from [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds). macOS packages contain static builds from [OSXExperts](https://www.osxexperts.net/) (9.1 Apple Silicon, 8.0 Intel). Checksums are pinned in `scripts/build-binaries.mjs`.
 

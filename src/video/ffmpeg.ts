@@ -64,7 +64,7 @@ export function getBinaries(): Binaries {
   }
 
   throw new Error(
-    `No ffmpeg binary available for ${process.platform}-${process.arch}. Install aiwatch with optional dependencies enabled, or put ffmpeg and ffprobe on PATH.`
+    `No ffmpeg binary available for ${process.platform}-${process.arch}. Install aiwatch-mcp-by-narihito with optional dependencies enabled, or put ffmpeg and ffprobe on PATH.`
   )
 }
 
