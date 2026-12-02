@@ -1,0 +1,61 @@
+{
+  "name": "aiwatch",
+  "version": "0.1.0",
+  "description": "An MCP server that lets any agent watch videos with ffmpeg and its own vision model",
+  "type": "module",
+  "license": "MIT",
+  "author": "NarihitoM",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NarihitoM/Aiwatch.git"
+  },
+  "keywords": [
+    "mcp",
+    "ffmpeg",
+    "video",
+    "vision",
+    "agent"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "aiwatch": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "scripts/postinstall.mjs",
+    "README.md",
+    "src/assets/img/aiwatch-logo.jpg"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "postinstall": "node scripts/postinstall.mjs",
+    "build:binaries": "node scripts/build-binaries.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "5.9.3"
+  },
+  "optionalDependencies": {
+    "aiwatch-ffmpeg-win32-x64": "1.0.0",
+    "aiwatch-ffmpeg-darwin-x64": "1.0.0",
+    "aiwatch-ffmpeg-darwin-arm64": "1.0.0",
+    "aiwatch-ffmpeg-linux-x64": "1.0.0",
+    "aiwatch-ffmpeg-linux-arm64": "1.0.0"
+  }
+}
