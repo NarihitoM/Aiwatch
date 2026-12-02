@@ -48,6 +48,13 @@ npx aiwatch-mcp-by-narihito doctor
 | `watch_video` | Extracts evenly spaced frames (default 8, max 32) from a local file or URL and returns them as inline JPEG images, plus timestamps and optional instruction text. |
 | `frame_at` | Returns one frame at an exact timestamp. |
 | `save_video` | Saves a local file or URL (including `.m3u8`) as `.mp4`. Copies bytes when the source is already h264/aac in mp4, otherwise transcodes with libx264/aac and `+faststart`. |
+| `trim_video` | Trims a local file or URL to a timeframe (`start` plus `duration`) and saves the resulting `.mp4`. |
+| `crop_video` | Crops a local file or URL to a region of the frame and saves the resulting `.mp4`. |
+| `resize_video` | Resizes a local file or URL to the given dimensions and saves the resulting `.mp4`. |
+| `rotate_video` | Rotates a local file or URL by 90, 180 or 270 degrees and saves the resulting `.mp4`. |
+| `concat_videos` | Concatenates multiple local videos into one `.mp4`. |
+| `extract_audio` | Extracts audio from a local video as mp3 or wav. |
+| `burn_subtitles` | Burns subtitles into a local video and saves as mp4. |
 
 `source` accepts a local path or an `http(s)` URL. Downloads are capped at 200 MB by default and run with a 60 second timeout.
 

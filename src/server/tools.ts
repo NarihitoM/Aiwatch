@@ -5,7 +5,8 @@ import { getBinaries } from '../video/ffmpeg.js'
 import { resolveSource } from '../video/resolve-source.js'
 import { probeVideo } from '../video/probe.js'
 import { extractFrameAt, extractFrames } from '../video/extract-frames.js'
-import { saveVideo } from '../video/save-video.js'
+import { saveVideo, concatVideos, extractAudio, burnSubtitles } from '../video/save-video.js'
+import type { Binaries, SaveOptions } from '../types.js'
 
 const sourceField = z.string().describe('Local video file path or http(s) URL to a video')
 const maxWidthField = z
@@ -23,6 +24,17 @@ function success(text: string): CallToolResult {
 function failure(error: unknown): CallToolResult {
   const message = error instanceof Error ? error.message : String(error)
   return { content: [{ type: 'text', text: `aiwatch error: ${message}` }], isError: true }
+}
+
+async function saveResult(source: string, options: SaveOptions, binaries: Binaries): Promise<CallToolResult> {
+  const saved = await saveVideo(source, options, binaries)
+  return success([
+    `Saved: ${saved.path}`,
+    `Size: ${saved.sizeBytes} bytes`,
+    `Duration: ${saved.duration.toFixed(2)}s`,
+    `Video: ${saved.videoCodec} | Audio: ${saved.audioCodec ?? 'none'}`,
+    saved.copied ? 'Copied without re-encoding' : 'Transcoded to h264/aac with +faststart'
+  ].join('\n'))
 }
 
 function describe(info: {
@@ -191,6 +203,203 @@ export function registerTools(server: McpServer): void {
             saved.copied ? 'Copied without re-encoding' : 'Transcoded to h264/aac with +faststart'
           ].join('\n')
         )
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'trim_video',
+    {
+      title: 'Trim video',
+      description: 'Trim a local video or URL to a timeframe (start plus duration) and save it as an mp4.',
+      inputSchema: {
+        source: sourceField,
+        start: z.number().min(0).optional().describe('Start time in seconds'),
+        duration: z.number().positive().optional().describe('Length in seconds to keep'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists'),
+        maxSizeMB: z.number().min(1).max(4096).default(200).describe('Download size limit in MB')
+      }
+    },
+    async ({ source, start, duration, outputPath, overwrite, maxSizeMB }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await saveVideo(source, { outputPath, overwrite, start, duration, maxSizeMB }, binaries)
+        return success(
+          [
+            `Saved: ${saved.path}`,
+            `Size: ${saved.sizeBytes} bytes`,
+            `Duration: ${saved.duration.toFixed(2)}s`,
+            `Video: ${saved.videoCodec} | Audio: ${saved.audioCodec ?? 'none'}`,
+            saved.copied ? 'Copied without re-encoding' : 'Transcoded to h264/aac with +faststart'
+          ].join('\n')
+        )
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'crop_video',
+    {
+      title: 'Crop video',
+      description: 'Crop a local video or URL to a region of the frame and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        start: z.number().min(0).optional().describe('Crop start in seconds'),
+        duration: z.number().positive().optional().describe('Crop length in seconds'),
+        width: z.number().int().min(1).max(8192).describe('Crop width in pixels'),
+        height: z.number().int().min(1).max(8192).describe('Crop height in pixels'),
+        offsetX: z.number().int().min(0).optional().describe('Crop x offset in pixels'),
+        offsetY: z.number().int().min(0).optional().describe('Crop y offset in pixels'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists'),
+        maxSizeMB: z.number().min(1).max(4096).default(200).describe('Download size limit in MB')
+      }
+    },
+    async ({ source, start, duration, width, height, offsetX, offsetY, outputPath, overwrite, maxSizeMB }) => {
+      try {
+        const binaries = getBinaries()
+        const filter = `crop=${width}:${height}:${offsetX ?? 0}:${offsetY ?? 0}`
+        const result = await saveResult(source, { outputPath, overwrite, start, duration, maxSizeMB, filter }, binaries)
+        return result
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'resize_video',
+    {
+      title: 'Resize video',
+      description: 'Resize a local video or URL to the given dimensions and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        width: z.number().int().min(1).max(8192).describe('Resize width in pixels'),
+        height: z.number().int().min(1).max(8192).describe('Resize height in pixels'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists'),
+        maxSizeMB: z.number().min(1).max(4096).default(200).describe('Download size limit in MB')
+      }
+    },
+    async ({ source, width, height, outputPath, overwrite, maxSizeMB }) => {
+      try {
+        const binaries = getBinaries()
+        const filter = `scale=${width}:${height}`
+        const result = await saveResult(source, { outputPath, overwrite, maxSizeMB, filter }, binaries)
+        return result
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'rotate_video',
+    {
+      title: 'Rotate video',
+      description: 'Rotate a local video or URL by 90, 180 or 270 degrees and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        rotation: z.number().int().min(0).max(270).describe('Rotation in degrees; use 90, 180 or 270'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists'),
+        maxSizeMB: z.number().min(1).max(4096).default(200).describe('Download size limit in MB')
+      }
+    },
+    async ({ source, rotation, outputPath, overwrite, maxSizeMB }) => {
+      try {
+        const binaries = getBinaries()
+        const filter = `rotate=${rotation}`
+        const result = await saveResult(source, { outputPath, overwrite, maxSizeMB, filter }, binaries)
+        return result
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'concat_videos',
+    {
+      title: 'Concat videos',
+      description: 'Concatenate multiple local videos into one mp4.',
+      inputSchema: {
+        sources: z.array(z.string()).min(1).max(10).describe('Local video file paths to concatenate in order'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ sources, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await concatVideos(sources, { outputPath, overwrite }, binaries)
+        return success([
+          `Saved: ${saved.path}`,
+          `Size: ${saved.sizeBytes} bytes`,
+          `Duration: ${saved.duration.toFixed(2)}s`,
+          `Video: ${saved.videoCodec} | Audio: ${saved.audioCodec ?? 'none'}`,
+          `Concatenated ${sources.length} source(s)`
+        ].join('\n'))
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'extract_audio',
+    {
+      title: 'Extract audio',
+      description: 'Extract audio from a local video as mp3 or wav.',
+      inputSchema: {
+        source: sourceField,
+        format: z.enum(['mp3', 'wav']).default('mp3').describe('Audio output format'),
+        outputPath: z.string().optional().describe('Destination file path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ source, format, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await extractAudio(source, { outputPath, overwrite, format }, binaries)
+        return success([
+          `Saved: ${saved.path}`,
+          `Size: ${saved.sizeBytes} bytes`,
+          `Duration: ${saved.duration.toFixed(2)}s`,
+          `Audio: ${saved.audioCodec ?? 'none'}`
+        ].join('\n'))
+      } catch (error) {
+        return failure(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'burn_subtitles',
+    {
+      title: 'Burn subtitles',
+      description: 'Burn subtitles into a local video and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        subtitlePath: z.string().describe('Path to the subtitle file (srt or vtt)'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ source, subtitlePath, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await burnSubtitles(source, subtitlePath, { outputPath, overwrite }, binaries)
+        return success([
+          `Saved: ${saved.path}`,
+          `Size: ${saved.sizeBytes} bytes`,
+          `Duration: ${saved.duration.toFixed(2)}s`
+        ].join('\n'))
       } catch (error) {
         return failure(error)
       }

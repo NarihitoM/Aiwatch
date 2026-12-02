@@ -34,6 +34,7 @@ export interface SaveOptions {
   start?: number
   duration?: number
   maxSizeMB?: number
+  filter?: string
 }
 
 export interface SavedVideo {
