@@ -1,16 +1,7 @@
-import { spawn, spawnSync } from 'node:child_process'
+﻿import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import type { Binaries } from '../types.js'
-
-const PLATFORM_PACKAGES: Record<string, string> = {
-  'win32-x64': 'aiwatch-ffmpeg-win32-x64',
-  'darwin-x64': 'aiwatch-ffmpeg-darwin-x64',
-  'darwin-arm64': 'aiwatch-ffmpeg-darwin-arm64',
-  'linux-x64': 'aiwatch-ffmpeg-linux-x64',
-  'linux-arm64': 'aiwatch-ffmpeg-linux-arm64'
-}
 
 interface RunOptions {
   timeoutMs?: number
@@ -25,33 +16,24 @@ function onPath(name: string): string | null {
   return result.status === 0 ? name : null
 }
 
-function fromPlatformPackage(): Binaries | null {
-  const key = `${process.platform}-${process.arch}`
-  const packageName = PLATFORM_PACKAGES[key]
-
-  if (packageName === undefined) {
-    return null
-  }
-
+function fromStaticPackages(): Binaries | null {
   try {
     const require = createRequire(import.meta.url)
-    const root = dirname(require.resolve(`${packageName}/package.json`))
-    const suffix = process.platform === 'win32' ? '.exe' : ''
-    const ffmpeg = join(root, `ffmpeg${suffix}`)
-    const ffprobe = join(root, `ffprobe${suffix}`)
+    const ffmpeg = require('ffmpeg-static') as string | null
+    const ffprobePkg = require('ffprobe-static') as { path?: string } | string
+    const ffprobe = typeof ffprobePkg === 'string' ? ffprobePkg : ffprobePkg.path
 
-    if (existsSync(ffmpeg) && existsSync(ffprobe)) {
-      return { ffmpeg, ffprobe, source: packageName }
+    if (typeof ffmpeg === 'string' && typeof ffprobe === 'string' && existsSync(ffmpeg) && existsSync(ffprobe)) {
+      return { ffmpeg, ffprobe, source: 'ffmpeg-static' }
     }
   } catch {
     return null
   }
-
   return null
 }
 
 export function getBinaries(): Binaries {
-  const bundled = fromPlatformPackage()
+  const bundled = fromStaticPackages()
   if (bundled !== null) {
     return bundled
   }
@@ -64,7 +46,7 @@ export function getBinaries(): Binaries {
   }
 
   throw new Error(
-    `No ffmpeg binary available for ${process.platform}-${process.arch}. Install aiwatch-mcp-by-narihito with optional dependencies enabled, or put ffmpeg and ffprobe on PATH.`
+    `No ffmpeg binary available for ${process.platform}-${process.arch}. Install ffmpeg-static and ffprobe-static, or put ffmpeg and ffprobe on PATH.`
   )
 }
 

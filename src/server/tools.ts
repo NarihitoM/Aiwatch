@@ -5,7 +5,7 @@ import { getBinaries } from '../video/ffmpeg.js'
 import { resolveSource } from '../video/resolve-source.js'
 import { probeVideo } from '../video/probe.js'
 import { extractFrameAt, extractFrames } from '../video/extract-frames.js'
-import { saveVideo, concatVideos, extractAudio, burnSubtitles } from '../video/save-video.js'
+import { saveVideo, concatVideos, extractAudio, burnSubtitles, imageToVideo, addTextOverlay, overlayImage } from '../video/save-video.js'
 import type { Binaries, SaveOptions } from '../types.js'
 
 const sourceField = z.string().describe('Local video file path or http(s) URL to a video')
@@ -405,4 +405,80 @@ export function registerTools(server: McpServer): void {
       }
     }
   )
+  server.registerTool(
+    'image_to_video',
+    {
+      title: 'Image to video',
+      description: 'Create an mp4 video from a still image, optionally with audio.',
+      inputSchema: {
+        imagePath: z.string().describe('Path to the image file'),
+        duration: z.number().positive().default(5).describe('Video duration in seconds'),
+        width: z.number().int().min(1).max(4096).default(1280).describe('Output width in pixels'),
+        height: z.number().int().min(1).max(4096).default(720).describe('Output height in pixels'),
+        audioPath: z.string().optional().describe('Optional audio file path'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ imagePath, duration, width, height, audioPath, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await imageToVideo(imagePath, { outputPath, overwrite, duration, width, height, audioPath }, binaries)
+        return success([`Saved: ${saved.path}`, `Size: ${saved.sizeBytes} bytes`, `Duration: ${saved.duration.toFixed(2)}s`].join('\n'))
+      } catch (error) { return failure(error) }
+    }
+  )
+
+  server.registerTool(
+    'add_text_overlay',
+    {
+      title: 'Add text overlay',
+      description: 'Add text overlay to a video and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        text: z.string().describe('Text to draw on the video'),
+        x: z.string().optional().describe('X position expression (ffmpeg), default centered'),
+        y: z.string().optional().describe('Y position expression (ffmpeg), default centered'),
+        fontsize: z.number().int().min(8).max(200).default(36).describe('Font size'),
+        fontcolor: z.string().default('white').describe('Font color'),
+        start: z.number().min(0).optional().describe('Start time in seconds'),
+        end: z.number().min(0).optional().describe('End time in seconds'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ source, text, x, y, fontsize, fontcolor, start, end, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await addTextOverlay(source, { outputPath, overwrite, text, x, y, fontsize, fontcolor, start, end }, binaries)
+        return success([`Saved: ${saved.path}`, `Size: ${saved.sizeBytes} bytes`, `Duration: ${saved.duration.toFixed(2)}s`].join('\n'))
+      } catch (error) { return failure(error) }
+    }
+  )
+
+  server.registerTool(
+    'overlay_image',
+    {
+      title: 'Overlay image',
+      description: 'Overlay an image onto a video and save as mp4.',
+      inputSchema: {
+        source: sourceField,
+        imagePath: z.string().describe('Path to the image to overlay'),
+        x: z.string().optional().describe('X position expression (ffmpeg), default 0'),
+        y: z.string().optional().describe('Y position expression (ffmpeg), default 0'),
+        start: z.number().min(0).optional().describe('Start time in seconds'),
+        end: z.number().min(0).optional().describe('End time in seconds'),
+        outputPath: z.string().optional().describe('Destination .mp4 path; defaults to a temporary directory'),
+        overwrite: z.boolean().default(false).describe('Replace the output file if it already exists')
+      }
+    },
+    async ({ source, imagePath, x, y, start, end, outputPath, overwrite }) => {
+      try {
+        const binaries = getBinaries()
+        const saved = await overlayImage(source, imagePath, { outputPath, overwrite, x, y, start, end }, binaries)
+        return success([`Saved: ${saved.path}`, `Size: ${saved.sizeBytes} bytes`, `Duration: ${saved.duration.toFixed(2)}s`].join('\n'))
+      } catch (error) { return failure(error) }
+    }
+  )
+
 }

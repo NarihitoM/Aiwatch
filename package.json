@@ -45,17 +45,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "typescript": "5.9.3"
-  },
-  "optionalDependencies": {
-    "aiwatch-ffmpeg-win32-x64": "1.0.0",
-    "aiwatch-ffmpeg-darwin-x64": "1.0.0",
-    "aiwatch-ffmpeg-darwin-arm64": "1.0.0",
-    "aiwatch-ffmpeg-linux-x64": "1.0.0",
-    "aiwatch-ffmpeg-linux-arm64": "1.0.0"
   }
 }

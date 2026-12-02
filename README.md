@@ -55,6 +55,9 @@ npx aiwatch-mcp-by-narihito doctor
 | `concat_videos` | Concatenates multiple local videos into one `.mp4`. |
 | `extract_audio` | Extracts audio from a local video as mp3 or wav. |
 | `burn_subtitles` | Burns subtitles into a local video and saves as mp4. |
+| `image_to_video` | Creates an mp4 from a still image (optional audio). |
+| `add_text_overlay` | Draws text overlay on a video and saves as mp4. |
+| `overlay_image` | Overlays an image onto a video and saves as mp4. |
 
 `source` accepts a local path or an `http(s)` URL. Downloads are capped at 200 MB by default and run with a 60 second timeout.
 
@@ -87,11 +90,7 @@ const frames = await extractFrames('./demo.mp4', info, { frames: 8 }, binaries)
 
 ## ffmpeg binaries
 
-aiwatch publishes six packages: `aiwatch-mcp-by-narihito` plus `aiwatch-ffmpeg-<platform>` for `win32-x64`, `darwin-x64`, `darwin-arm64`, `linux-x64` and `linux-arm64`. npm installs only the package matching your OS and CPU. The binaries ship inside those packages — no install script and no GitHub download at install time. aiwatch falls back to `ffmpeg` and `ffprobe` on `PATH` if the platform package is unavailable.
-
-Windows and Linux packages contain FFmpeg 9.1 GPL builds from [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds). macOS packages contain static builds from [OSXExperts](https://www.osxexperts.net/) (9.1 Apple Silicon, 8.0 Intel). Checksums are pinned in `scripts/build-binaries.mjs`.
-
-These binaries are GPL-licensed because h264 encoding requires libx264. The JavaScript code is MIT. Review the upstream licenses before redistributing.
+aiwatch uses `ffmpeg-static` and `ffprobe-static` to provide ffmpeg/ffprobe binaries. It falls back to `ffmpeg` and `ffprobe` on `PATH` if the static packages are unavailable.
 
 ## Development
 
