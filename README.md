@@ -45,7 +45,7 @@ npx aiwatch-mcp-by-narihito doctor
 | Tool | What it does |
 | --- | --- |
 | `inspect_video` | Returns duration, resolution, codecs and file size without extracting frames. |
-| `watch_video` | Extracts evenly spaced frames (default 8, max 32) from a local file or URL and returns them as inline JPEG images, plus timestamps and optional instruction text. |
+| `watch_video` | Extracts evenly spaced frames (default 8, max 32) from a local file or URL and returns them as inline JPEG images with timestamps. |
 | `frame_at` | Returns one frame at an exact timestamp. |
 | `save_video` | Saves a local file or URL (including `.m3u8`) as `.mp4`. Copies bytes when the source is already h264/aac in mp4, otherwise transcodes with libx264/aac and `+faststart`. |
 | `trim_video` | Trims a local file or URL to a timeframe (`start` plus `duration`) and saves the resulting `.mp4`. |

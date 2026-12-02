@@ -1,6 +1,6 @@
 {
   "name": "aiwatch-mcp-by-narihito",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server that lets AI agents watch, create, and edit videos with ffmpeg using the agent's own vision model.",
   "type": "module",
   "license": "MIT",

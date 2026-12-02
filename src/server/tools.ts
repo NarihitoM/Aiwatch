@@ -99,7 +99,7 @@ export function registerTools(server: McpServer): void {
         query: z.string().optional().describe('Optional instruction returned alongside the frames')
       }
     },
-    async ({ source, frames, start, duration, maxWidth, query }) => {
+    async ({ source, frames, start, duration, maxWidth }) => {
       try {
         const binaries = getBinaries()
         const resolved = await resolveSource(source)
@@ -119,7 +119,6 @@ export function registerTools(server: McpServer): void {
                 `Source: ${source}`,
                 describe(info),
                 `Extracted ${extracted.length} frame(s) at: ${extracted.map((frame) => `${frame.timestamp.toFixed(2)}s`).join(', ')}`,
-                query === undefined ? '' : `Instruction: ${query}`
               ]
                 .filter((line) => line !== '')
                 .join('\n')
